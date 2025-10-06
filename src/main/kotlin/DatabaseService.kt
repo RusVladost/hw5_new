@@ -27,6 +27,6 @@ object DatabaseService {
     fun getCollection(): CoroutineCollection<University> =
         database.getCollection("universities")
     init {
-        println("✅ Подключение к MongoDB установлено")
+        println("Подключение к MongoDB установлено")
     }
 }

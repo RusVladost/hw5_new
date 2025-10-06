@@ -3,8 +3,7 @@ import kotlinx.coroutines.runBlocking
 import org.litote.kmongo.regex
 import java.util.Scanner
 
-suspend fun main() {
-
+fun main() = runBlocking {
 
     println("Введите страну (например, 'Russian Federation'):")
     val country = readLine() ?: "Russian Federation"
@@ -14,13 +13,12 @@ suspend fun main() {
 
     if (universities.isEmpty()) {
         println("Нет данных для указанной страны.")
-        return
     }
 
     val collection = DatabaseService.getCollection()
 
     println("Сохраняем в базу данных...")
-    collection.deleteMany() // очищаем старые данные
+    collection.deleteMany()
     collection.insertMany(universities)
 
     println("Данные сохранены. Всего: ${universities.size} вузов.")

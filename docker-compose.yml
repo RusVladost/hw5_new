@@ -1,10 +1,8 @@
-# docker-compose.yml
 version: '3.8'
 
 services:
   mongodb:
     image: mongo:6.0
-    container_name: homework5-mongodb
     volumes:
       - mongodb_data:/data/db
     environment:
@@ -12,13 +10,12 @@ services:
 
   app:
     build: .
-    container_name: homework5-app
     depends_on:
       - mongodb
     environment:
       - MONGODB_URI=mongodb://mongodb:27017/university_catalog
-    stdin_open: true   # чтобы Scanner(System.`in`) работал
-    tty: true          # эмуляция терминала
+    stdin_open: true
+    tty: true
 
 volumes:
   mongodb_data:

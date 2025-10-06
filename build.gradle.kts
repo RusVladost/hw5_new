@@ -5,20 +5,15 @@ plugins {
 }
 
 repositories {
-    mavenCentral() // KMongo доступен здесь
+    mavenCentral()
 }
 
 dependencies {
-    // HTTP + JSON
     implementation("io.ktor:ktor-client-cio:2.3.7")
     implementation("io.ktor:ktor-client-content-negotiation:2.3.7")
     implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
-
-    // MongoDB — КОРРЕКТНАЯ ЗАВИСИМОСТЬ
     implementation("org.litote.kmongo:kmongo-coroutine:5.5.1")
-
-    // Kotlin stdlib
     implementation(kotlin("stdlib"))
 }
 
