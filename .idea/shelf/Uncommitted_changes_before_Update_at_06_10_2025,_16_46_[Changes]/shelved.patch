@@ -1,0 +1,153 @@
+Index: docker-compose.yml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+># docker-compose.yml\nversion: '3.8'\n\nservices:\n  mongodb:\n    image: mongo:6.0\n    container_name: homework5-mongodb\n    volumes:\n      - mongodb_data:/data/db\n    environment:\n      - MONGO_INITDB_DATABASE=university_catalog\n\n  app:\n    build: .\n    container_name: homework5-app\n    depends_on:\n      - mongodb\n    environment:\n      - MONGODB_URI=mongodb://mongodb:27017/university_catalog\n    stdin_open: true   # чтобы Scanner(System.`in`) работал\n    tty: true          # эмуляция терминала\n\nvolumes:\n  mongodb_data:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/docker-compose.yml b/docker-compose.yml
+--- a/docker-compose.yml	(revision 7ee320d5ccb5d0db3ffd959bb56ac159b496db99)
++++ b/docker-compose.yml	(date 1759755855804)
+@@ -1,10 +1,8 @@
+-# docker-compose.yml
+ version: '3.8'
+ 
+ services:
+   mongodb:
+     image: mongo:6.0
+-    container_name: homework5-mongodb
+     volumes:
+       - mongodb_data:/data/db
+     environment:
+@@ -12,13 +10,12 @@
+ 
+   app:
+     build: .
+-    container_name: homework5-app
+     depends_on:
+       - mongodb
+     environment:
+       - MONGODB_URI=mongodb://mongodb:27017/university_catalog
+-    stdin_open: true   # чтобы Scanner(System.`in`) работал
+-    tty: true          # эмуляция терминала
++    stdin_open: true
++    tty: true
+ 
+ volumes:
+   mongodb_data:
+\ No newline at end of file
+Index: src/main/kotlin/Main.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>// Main.kt\nimport kotlinx.coroutines.runBlocking\nimport org.litote.kmongo.regex\nimport java.util.Scanner\n\nsuspend fun main() {\n\n\n    println(\"Введите страну (например, 'Russian Federation'):\")\n    val country = readLine() ?: \"Russian Federation\"\n\n    println(\"Загружаем список вузов...\")\n    val universities = ApiService.fetchUniversities(country)\n\n    if (universities.isEmpty()) {\n        println(\"Нет данных для указанной страны.\")\n        return\n    }\n\n    val collection = DatabaseService.getCollection()\n\n    println(\"Сохраняем в базу данных...\")\n    collection.deleteMany() // очищаем старые данные\n    collection.insertMany(universities)\n\n    println(\"Данные сохранены. Всего: ${universities.size} вузов.\")\n\n    while (true) {\n        println(\"\\nВведите часть названия вуза для поиска (или 'exit' для выхода):\")\n        val query =  readLine() ?: \"Poly\"\n        if (query.equals(\"exit\", ignoreCase = true)) break\n\n        val results = collection\n            .find(University::name regex \"(?i).*${query}.*\")\n            .toList()\n\n        if (results.isEmpty()) {\n            println(\"Ничего не найдено.\")\n        } else {\n            println(\"Найдено:\")\n            results.forEach { u -> println(\"- ${u.name} (${u.country})\") }\n        }\n    }\n\n    println(\"До свидания!\")\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/main/kotlin/Main.kt b/src/main/kotlin/Main.kt
+--- a/src/main/kotlin/Main.kt	(revision 7ee320d5ccb5d0db3ffd959bb56ac159b496db99)
++++ b/src/main/kotlin/Main.kt	(date 1759755719841)
+@@ -3,8 +3,7 @@
+ import org.litote.kmongo.regex
+ import java.util.Scanner
+ 
+-suspend fun main() {
+-
++fun main() = runBlocking {
+ 
+     println("Введите страну (например, 'Russian Federation'):")
+     val country = readLine() ?: "Russian Federation"
+@@ -14,13 +13,12 @@
+ 
+     if (universities.isEmpty()) {
+         println("Нет данных для указанной страны.")
+-        return
+     }
+ 
+     val collection = DatabaseService.getCollection()
+ 
+     println("Сохраняем в базу данных...")
+-    collection.deleteMany() // очищаем старые данные
++    collection.deleteMany()
+     collection.insertMany(universities)
+ 
+     println("Данные сохранены. Всего: ${universities.size} вузов.")
+Index: src/main/kotlin/DatabaseService.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>// DatabaseService.kt\nimport com.mongodb.ConnectionString\nimport com.mongodb.MongoClientSettings\nimport org.bson.codecs.configuration.CodecRegistries\nimport org.bson.codecs.pojo.PojoCodecProvider\nimport org.litote.kmongo.coroutine.CoroutineCollection\nimport org.litote.kmongo.coroutine.coroutine\nimport org.litote.kmongo.reactivestreams.KMongo\n\nobject DatabaseService {\n    private val connectionString = ConnectionString(\n        System.getenv(\"MONGODB_URI\") ?: \"mongodb://localhost:27017/university_catalog\"\n    )\n    private val codecRegistry = CodecRegistries.fromRegistries(\n        MongoClientSettings.getDefaultCodecRegistry(),\n        CodecRegistries.fromProviders(PojoCodecProvider.builder().automatic(true).build())\n    )\n\n    private val settings = MongoClientSettings.builder()\n        .applyConnectionString(connectionString)\n        .codecRegistry(codecRegistry)\n        .build()\n\n    private val client = KMongo.createClient(settings).coroutine\n\n    val database = client.getDatabase(\"university_catalog\")\n    fun getCollection(): CoroutineCollection<University> =\n        database.getCollection(\"universities\")\n    init {\n        println(\"✅ Подключение к MongoDB установлено\")\n    }\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/src/main/kotlin/DatabaseService.kt b/src/main/kotlin/DatabaseService.kt
+--- a/src/main/kotlin/DatabaseService.kt	(revision 7ee320d5ccb5d0db3ffd959bb56ac159b496db99)
++++ b/src/main/kotlin/DatabaseService.kt	(date 1759755280692)
+@@ -27,6 +27,6 @@
+     fun getCollection(): CoroutineCollection<University> =
+         database.getCollection("universities")
+     init {
+-        println("✅ Подключение к MongoDB установлено")
++        println("Подключение к MongoDB установлено")
+     }
+ }
+\ No newline at end of file
+Index: Dockerfile
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+># Dockerfile\nFROM eclipse-temurin:17-jdk-alpine AS builder\n\nWORKDIR /app\nCOPY . .\nRUN ./gradlew installDist\n\nFROM eclipse-temurin:17-jre-alpine\n\nWORKDIR /app\nCOPY --from=builder /app/build/install/homework5 /app\n\nCMD [\"./bin/homework5\"]
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/Dockerfile b/Dockerfile
+--- a/Dockerfile	(revision 7ee320d5ccb5d0db3ffd959bb56ac159b496db99)
++++ b/Dockerfile	(date 1759755953838)
+@@ -1,13 +1,14 @@
+-# Dockerfile
+ FROM eclipse-temurin:17-jdk-alpine AS builder
+-
+ WORKDIR /app
+ COPY . .
++RUN chmod +x ./gradlew
+ RUN ./gradlew installDist
+ 
+ FROM eclipse-temurin:17-jre-alpine
+-
+ WORKDIR /app
+ COPY --from=builder /app/build/install/homework5 /app
+ 
++ENV LANG=C.UTF-8
++ENV LC_ALL=C.UTF-8
++
+ CMD ["./bin/homework5"]
+\ No newline at end of file
+Index: build.gradle.kts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>plugins {\n    kotlin(\"jvm\") version \"2.2.0\"\n    kotlin(\"plugin.serialization\") version \"1.9.20\"\n    application\n}\n\nrepositories {\n    mavenCentral() // KMongo доступен здесь\n}\n\ndependencies {\n    // HTTP + JSON\n    implementation(\"io.ktor:ktor-client-cio:2.3.7\")\n    implementation(\"io.ktor:ktor-client-content-negotiation:2.3.7\")\n    implementation(\"io.ktor:ktor-serialization-kotlinx-json:2.3.7\")\n    implementation(\"org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0\")\n\n    // MongoDB — КОРРЕКТНАЯ ЗАВИСИМОСТЬ\n    implementation(\"org.litote.kmongo:kmongo-coroutine:5.5.1\")\n\n    // Kotlin stdlib\n    implementation(kotlin(\"stdlib\"))\n}\n\napplication {\n    mainClass.set(\"MainKt\")\n}\n\nkotlin {\n    jvmToolchain(17)\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/build.gradle.kts b/build.gradle.kts
+--- a/build.gradle.kts	(revision 7ee320d5ccb5d0db3ffd959bb56ac159b496db99)
++++ b/build.gradle.kts	(date 1759755227780)
+@@ -5,20 +5,15 @@
+ }
+ 
+ repositories {
+-    mavenCentral() // KMongo доступен здесь
++    mavenCentral()
+ }
+ 
+ dependencies {
+-    // HTTP + JSON
+     implementation("io.ktor:ktor-client-cio:2.3.7")
+     implementation("io.ktor:ktor-client-content-negotiation:2.3.7")
+     implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.7")
+     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
+-
+-    // MongoDB — КОРРЕКТНАЯ ЗАВИСИМОСТЬ
+     implementation("org.litote.kmongo:kmongo-coroutine:5.5.1")
+-
+-    // Kotlin stdlib
+     implementation(kotlin("stdlib"))
+ }
+ 
